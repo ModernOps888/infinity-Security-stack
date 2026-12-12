@@ -68,3 +68,10 @@ infinity-Security-stack/
 ## License
 
 [Apache-2.0](./LICENSE) © Infinity Stack.
+---
+
+## Live Architecture Showcase & Open-Source SaaS Comparisons
+
+- **Infinity Security Stack Interactive Showcase:** [https://infinitytechstack.uk/infinity-security](https://infinitytechstack.uk/infinity-security)
+- **Factual Open-Source Comparisons:** [Auth0 Alternative](https://infinitytechstack.uk/alternatives/auth0) · [Datadog Alternative](https://infinitytechstack.uk/alternatives/datadog) · [Pinecone Alternative](https://infinitytechstack.uk/alternatives/pinecone) · [Kafka Alternative](https://infinitytechstack.uk/alternatives/kafka) · [All 27 Comparisons](https://infinitytechstack.uk/alternatives)
+- **Full Systems Portfolio:** [https://infinitytechstack.uk/consulting](https://infinitytechstack.uk/consulting)
