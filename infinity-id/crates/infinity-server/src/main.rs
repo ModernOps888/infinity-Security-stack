@@ -102,12 +102,14 @@ async fn main() -> anyhow::Result<()> {
         .context("seeding database")?;
 
     let bind = config.bind.clone();
+    let trusted_proxies = infinity_server::util::parse_trusted_proxies(&config.trusted_proxies);
     let ip_limiter = ratelimit::IpRateLimiter::new(config.global_rate_limit_per_min);
     let state = Arc::new(AppState {
         db,
         key: std::sync::RwLock::new(key),
         key_path,
         config,
+        trusted_proxies,
         login_throttle: LoginThrottle::default(),
         ip_limiter,
     });

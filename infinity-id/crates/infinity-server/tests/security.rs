@@ -78,6 +78,7 @@ async fn test_state() -> SharedState {
         db,
         key: RwLock::new(key),
         key_path,
+        trusted_proxies: infinity_server::util::parse_trusted_proxies(&config.trusted_proxies),
         config,
         login_throttle: LoginThrottle::default(),
         ip_limiter: IpRateLimiter::new(0),
@@ -1256,10 +1257,27 @@ async fn jwks_kid_rotation_preserves_live_tokens_and_rejects_bad_jwts() {
     assert_eq!(st, StatusCode::OK);
     let admin_cookie = admin_cookie.unwrap();
 
+    let ropc_secret = "ropc-rotation-test-secret-1234";
+    let ropc_client = store::create_client(
+        &state.db,
+        NewClient {
+            name: "ropc-rotation",
+            secret_hash: Some(&infinity_server::util::sha256_hex(ropc_secret)),
+            redirect_uris: &[REDIRECT_URI.to_string()],
+            grant_types: &["password".into()],
+            scopes: &["openid".into(), "profile".into()],
+            public: false,
+        },
+    )
+    .await
+    .unwrap();
+
     let (st, tok_body) = token_request(
         &app,
         &[
             ("grant_type", "password"),
+            ("client_id", &ropc_client),
+            ("client_secret", ropc_secret),
             ("username", &seed_cfg.admin_email),
             ("password", &seed_cfg.admin_password),
             ("scope", "openid profile"),
@@ -1483,7 +1501,24 @@ async fn disabled_account_records_login_throttle_across_login_and_password_grant
         .execute(&st2.db)
         .await
         .expect("disable oidc user");
+    let ropc_secret2 = "ropc-disabled-secret-1234";
+    let ropc_client2 = store::create_client(
+        &st2.db,
+        NewClient {
+            name: "ropc-disabled-test",
+            secret_hash: Some(&infinity_server::util::sha256_hex(ropc_secret2)),
+            redirect_uris: &[REDIRECT_URI.to_string()],
+            grant_types: &["password".into()],
+            scopes: &["openid".into()],
+            public: false,
+        },
+    )
+    .await
+    .unwrap();
     let app2 = routes::router(st2);
+    let ropc_form = format!(
+        "grant_type=password&client_id={ropc_client2}&client_secret={ropc_secret2}&username=dis-oidc%40example.com&password=ValidPass%21123"
+    );
 
     for _ in 0..10 {
         let resp = send(
@@ -1492,9 +1527,7 @@ async fn disabled_account_records_login_throttle_across_login_and_password_grant
                 .method("POST")
                 .uri("/oauth/token")
                 .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
-                .body(Body::from(
-                    "grant_type=password&username=dis-oidc%40example.com&password=ValidPass%21123",
-                ))
+                .body(Body::from(ropc_form.clone()))
                 .unwrap(),
         )
         .await;
@@ -1506,9 +1539,7 @@ async fn disabled_account_records_login_throttle_across_login_and_password_grant
             .method("POST")
             .uri("/oauth/token")
             .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
-            .body(Body::from(
-                "grant_type=password&username=dis-oidc%40example.com&password=ValidPass%21123",
-            ))
+            .body(Body::from(ropc_form))
             .unwrap(),
     )
     .await;
@@ -1519,15 +1550,17 @@ async fn disabled_account_records_login_throttle_across_login_and_password_grant
 async fn router_xff_multi_header_and_ipv4_mapped_proxy_trust() {
     let base = test_state().await;
     let key = KeyRing::load_or_generate(&base.key_path, 3600).expect("reload signing key");
+    let cfg = Config {
+        trusted_proxies: vec!["10.0.0.0/8".into()],
+        global_rate_limit_per_min: 1,
+        ..Config::default()
+    };
     let st = Arc::new(AppState {
         db: base.db.clone(),
         key: RwLock::new(key),
         key_path: base.key_path.clone(),
-        config: Config {
-            trusted_proxies: vec!["10.0.0.0/8".into()],
-            global_rate_limit_per_min: 1,
-            ..Config::default()
-        },
+        trusted_proxies: infinity_server::util::parse_trusted_proxies(&cfg.trusted_proxies),
+        config: cfg,
         login_throttle: LoginThrottle::default(),
         ip_limiter: IpRateLimiter::new(1),
     });
@@ -1572,4 +1605,118 @@ async fn router_xff_multi_header_and_ipv4_mapped_proxy_trust() {
         app.clone().oneshot(req3).await.expect("req3").status(),
         StatusCode::OK
     );
+}
+
+#[tokio::test]
+async fn password_grant_requires_registered_client_and_confidential_secret() {
+    let state = test_state().await;
+    create_user(&state.db, "ropc@example.com", "ropcuser", "StrongPass!987").await;
+    let secret = "ropc-confidential-secret-999";
+    let conf_client = store::create_client(
+        &state.db,
+        NewClient {
+            name: "ropc-conf",
+            secret_hash: Some(&infinity_server::util::sha256_hex(secret)),
+            redirect_uris: &[REDIRECT_URI.to_string()],
+            grant_types: &["password".into()],
+            scopes: &["openid".into(), "profile".into()],
+            public: false,
+        },
+    )
+    .await
+    .unwrap();
+    let no_pw_client = store::create_client(
+        &state.db,
+        NewClient {
+            name: "authcode-only",
+            secret_hash: Some(&infinity_server::util::sha256_hex(secret)),
+            redirect_uris: &[REDIRECT_URI.to_string()],
+            grant_types: &["authorization_code".into()],
+            scopes: &["openid".into()],
+            public: false,
+        },
+    )
+    .await
+    .unwrap();
+    let app = routes::router(state);
+
+    // Missing client_id -> 400
+    let (st, _) = token_request(
+        &app,
+        &[
+            ("grant_type", "password"),
+            ("username", "ropc@example.com"),
+            ("password", "StrongPass!987"),
+        ],
+    )
+    .await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+
+    // Unregistered client_id -> 401
+    let (st, _) = token_request(
+        &app,
+        &[
+            ("grant_type", "password"),
+            ("client_id", "unknown-client"),
+            ("username", "ropc@example.com"),
+            ("password", "StrongPass!987"),
+        ],
+    )
+    .await;
+    assert_eq!(st, StatusCode::UNAUTHORIZED);
+
+    // Client without password grant -> 401
+    let (st, _) = token_request(
+        &app,
+        &[
+            ("grant_type", "password"),
+            ("client_id", &no_pw_client),
+            ("client_secret", secret),
+            ("username", "ropc@example.com"),
+            ("password", "StrongPass!987"),
+        ],
+    )
+    .await;
+    assert_eq!(st, StatusCode::UNAUTHORIZED);
+
+    // Confidential client missing secret -> 401
+    let (st, _) = token_request(
+        &app,
+        &[
+            ("grant_type", "password"),
+            ("client_id", &conf_client),
+            ("username", "ropc@example.com"),
+            ("password", "StrongPass!987"),
+        ],
+    )
+    .await;
+    assert_eq!(st, StatusCode::UNAUTHORIZED);
+
+    // Confidential client wrong secret -> 401
+    let (st, _) = token_request(
+        &app,
+        &[
+            ("grant_type", "password"),
+            ("client_id", &conf_client),
+            ("client_secret", "wrong-secret"),
+            ("username", "ropc@example.com"),
+            ("password", "StrongPass!987"),
+        ],
+    )
+    .await;
+    assert_eq!(st, StatusCode::UNAUTHORIZED);
+
+    // Valid registered client + secret -> 200
+    let (st, body) = token_request(
+        &app,
+        &[
+            ("grant_type", "password"),
+            ("client_id", &conf_client),
+            ("client_secret", secret),
+            ("username", "ropc@example.com"),
+            ("password", "StrongPass!987"),
+        ],
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK, "{body:?}");
 }

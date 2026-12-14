@@ -76,6 +76,7 @@ async fn test_state() -> Arc<AppState> {
 
     Arc::new(AppState {
         db,
+        trusted_proxies: data_server::util::parse_trusted_proxies(&config.trusted_proxies),
         config,
         indexes: tokio::sync::RwLock::new(HashMap::new()),
         login_throttle: LoginThrottle::default(),
@@ -719,6 +720,7 @@ async fn xff_spoofing_cannot_bypass_rate_limit_or_throttle() {
     store::seed(&db, &config).await.unwrap();
     let state = Arc::new(AppState {
         db,
+        trusted_proxies: data_server::util::parse_trusted_proxies(&config.trusted_proxies),
         config,
         indexes: tokio::sync::RwLock::new(HashMap::new()),
         login_throttle: LoginThrottle::default(),
@@ -994,6 +996,7 @@ async fn collection_vector_and_table_row_caps_enforced() {
     store::seed(&db, &config).await.unwrap();
     let state = Arc::new(AppState {
         db,
+        trusted_proxies: data_server::util::parse_trusted_proxies(&config.trusted_proxies),
         config,
         indexes: tokio::sync::RwLock::new(HashMap::new()),
         login_throttle: LoginThrottle::default(),
@@ -1099,6 +1102,7 @@ async fn trusted_proxy_extracts_rightmost_untrusted_xff() {
     store::seed(&db, &config).await.unwrap();
     let state = Arc::new(AppState {
         db,
+        trusted_proxies: data_server::util::parse_trusted_proxies(&config.trusted_proxies),
         config,
         indexes: tokio::sync::RwLock::new(HashMap::new()),
         login_throttle: LoginThrottle::default(),
@@ -1150,6 +1154,7 @@ async fn csrf_origin_rejects_http_downgrade_when_secure_cookies_enabled() {
     store::seed(&db, &config).await.unwrap();
     let state = Arc::new(AppState {
         db,
+        trusted_proxies: data_server::util::parse_trusted_proxies(&config.trusted_proxies),
         config,
         indexes: tokio::sync::RwLock::new(HashMap::new()),
         login_throttle: LoginThrottle::default(),
@@ -1222,6 +1227,7 @@ async fn concurrent_table_row_inserts_cannot_exceed_max_rows_per_table() {
     store::seed(&db, &config).await.unwrap();
     let state = Arc::new(AppState {
         db,
+        trusted_proxies: data_server::util::parse_trusted_proxies(&config.trusted_proxies),
         config,
         indexes: tokio::sync::RwLock::new(HashMap::new()),
         login_throttle: LoginThrottle::default(),
@@ -1284,4 +1290,38 @@ async fn concurrent_table_row_inserts_cannot_exceed_max_rows_per_table() {
     let _ = std::fs::remove_file(&db_path);
     let _ = std::fs::remove_file(db_path.with_extension("db-wal"));
     let _ = std::fs::remove_file(db_path.with_extension("db-shm"));
+}
+
+#[tokio::test]
+async fn sec_fetch_site_blocks_cross_site_mutations() {
+    let state = test_state().await;
+    let cookie = login_as(
+        &state,
+        "sfs@infinity.local",
+        "sfsuser",
+        &[data_core::rbac::ROLE_ADMIN],
+    )
+    .await;
+
+    let (status, _, _, _) = call_raw(
+        &state,
+        "POST",
+        "/api/collections",
+        &[("cookie", &cookie), ("sec-fetch-site", "cross-site")],
+        &json!({"name": "blocked_sfs", "dim": 2, "metric": "cosine"}).to_string(),
+        [127, 0, 0, 1],
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+
+    let (status_ok, _, _, _) = call_raw(
+        &state,
+        "POST",
+        "/api/collections",
+        &[("cookie", &cookie), ("sec-fetch-site", "same-origin")],
+        &json!({"name": "allowed_sfs", "dim": 2, "metric": "cosine"}).to_string(),
+        [127, 0, 0, 1],
+    )
+    .await;
+    assert_eq!(status_ok, StatusCode::OK);
 }

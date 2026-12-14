@@ -29,8 +29,7 @@ async fn rate_limit(
     req: axum::extract::Request,
     next: middleware::Next,
 ) -> axum::response::Response {
-    let proxies = util::parse_trusted_proxies(&st.config.trusted_proxies);
-    let client_ip = util::extract_client_ip(req.headers(), peer.map(|c| c.0), &proxies);
+    let client_ip = util::extract_client_ip(req.headers(), peer.map(|c| c.0), &st.trusted_proxies);
     if !st.ip_limiter.allow(&client_ip) {
         return ApiError::TooManyRequests("global rate limit exceeded".into()).into_response();
     }
@@ -75,6 +74,14 @@ async fn csrf_origin_guard(
     let method = req.method();
     let is_safe = matches!(method, &Method::GET | &Method::HEAD | &Method::OPTIONS);
     if !is_safe {
+        if let Some(sfs_hdr) = req.headers().get("sec-fetch-site") {
+            let Ok(sfs) = sfs_hdr.to_str() else {
+                return ApiError::Forbidden("invalid sec-fetch-site header".into()).into_response();
+            };
+            if !sfs.eq_ignore_ascii_case("same-origin") && !sfs.eq_ignore_ascii_case("none") {
+                return ApiError::Forbidden("cross-site request denied".into()).into_response();
+            }
+        }
         if let Some(origin_hdr) = req.headers().get(header::ORIGIN) {
             let Ok(origin) = origin_hdr.to_str() else {
                 return ApiError::Forbidden("invalid origin header".into()).into_response();

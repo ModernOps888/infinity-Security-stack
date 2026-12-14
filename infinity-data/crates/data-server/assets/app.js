@@ -13,9 +13,13 @@ const el = (tag, attrs = {}, children = []) => {
 };
 const api = async (path, opts = {}) => {
   const res = await fetch(path, {
-    credentials: 'include',
-    headers: { 'content-type': 'application/json', ...(opts.headers || {}) },
+    credentials: 'same-origin',
     ...opts,
+    headers: {
+      'content-type': 'application/json',
+      'X-Requested-With': 'InfinityData',
+      ...(opts.headers || {}),
+    },
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({ error_description: res.statusText }));

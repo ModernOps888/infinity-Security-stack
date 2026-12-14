@@ -6,7 +6,7 @@
 
 **Append-only commit log · BM25 full-text search · WebSocket pub/sub · Admin dashboard**
 
-A fast, self-hostable alternative to **Kafka/Confluent, Elasticsearch, Algolia and Pusher** — without the JVM overhead, the ops burden, or usage-spike billing.
+A fast, self-hostable alternative to **Kafka/Confluent, Elasticsearch, Algolia and Pusher**, without the JVM overhead, the ops burden, or usage-spike billing.
 
 [![Rust](https://img.shields.io/badge/built%20with-Rust-000000?logo=rust)](https://www.rust-lang.org/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](../LICENSE)
@@ -20,13 +20,13 @@ A fast, self-hostable alternative to **Kafka/Confluent, Elasticsearch, Algolia a
 
 Event streaming and search are two of the most expensive, operationally-heavy layers of the stack. Kafka needs a JVM, ZooKeeper/KRaft, and a dedicated ops team. Elasticsearch is famously RAM-hungry. Algolia and Pusher bill aggressively on usage spikes. Infinity Stream folds **durable topics, full-text search, and realtime fan-out** into a single Rust binary you can run anywhere.
 
-> Part of the [**Infinity Stack**](../README.md) — open-source, Rust-native replacements for over-monetized SaaS.
+> Part of the [**Infinity Stack**](../README.md): open-source, Rust-native replacements for over-monetized SaaS.
 
 ---
 
 ## 📸 Dashboard
 
-A modern dark-theme console is embedded in the binary — no separate frontend to deploy.
+A modern dark-theme console is embedded in the binary with no separate frontend to deploy.
 
 | Sign in | Overview |
 |---|---|
@@ -40,14 +40,14 @@ A modern dark-theme console is embedded in the binary — no separate frontend t
 
 ## ✨ Features
 
-- **Durable topics** — append-only commit log with partitions, offsets and consumer groups
-- **BM25 search** — built-in inverted index (an Elasticsearch/Algolia-style search engine)
-- **Realtime pub/sub** — WebSocket subscribe for presence / live fan-out
-- **Producer/consumer API** — simple HTTP `produce` / `consume` / `commit`
-- **API keys** — scoped keys for producers & consumers (constant-time verified)
-- **RBAC + audit** — role-guarded admin, immutable audit trail
-- **Secure by design** — Argon2id, session cookies, rate limiting, hardened headers
-- **One binary** — SQLite-backed, `cargo run` and you're live
+- **Durable topics**: append-only commit log with partitions, offsets and consumer groups
+- **BM25 search**: built-in inverted index (an Elasticsearch/Algolia-style search engine)
+- **Realtime pub/sub**: WebSocket subscribe for presence / live fan-out
+- **Producer/consumer API**: simple HTTP `produce` / `consume` / `commit`
+- **API keys**: scoped keys for producers & consumers (constant-time verified)
+- **RBAC + audit**: role-guarded admin, immutable audit trail
+- **Secure by design**: Argon2id, session cookies, rate limiting, hardened headers
+- **One binary**: SQLite-backed, `cargo run` and you're live
 
 ---
 

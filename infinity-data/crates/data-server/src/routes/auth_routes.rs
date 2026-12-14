@@ -56,8 +56,7 @@ pub async fn login(
     Json(req): Json<LoginRequest>,
 ) -> ApiResult<Response> {
     let email = req.email.trim().to_ascii_lowercase();
-    let proxies = util::parse_trusted_proxies(&st.config.trusted_proxies);
-    let client_ip = util::extract_client_ip(&headers, peer.map(|c| c.0), &proxies);
+    let client_ip = util::extract_client_ip(&headers, peer.map(|c| c.0), &st.trusted_proxies);
     let ua = util::sanitize_user_agent(&headers);
     let acct_key = format!("acct:{email}");
     let ip_key = format!("ip:{client_ip}");
@@ -178,8 +177,7 @@ pub async fn logout(
     if principal.user_id.starts_with("api_key:") {
         return Err(ApiError::Forbidden("user session required".into()));
     }
-    let proxies = util::parse_trusted_proxies(&st.config.trusted_proxies);
-    let client_ip = util::extract_client_ip(&headers, peer.map(|c| c.0), &proxies);
+    let client_ip = util::extract_client_ip(&headers, peer.map(|c| c.0), &st.trusted_proxies);
     let ua = util::sanitize_user_agent(&headers);
     if let Some(raw) = header_cookie_value(&headers, SESSION_COOKIE) {
         store::delete_session(&st.db, &sha256_hex(&raw)).await?;

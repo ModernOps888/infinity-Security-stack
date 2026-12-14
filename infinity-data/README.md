@@ -6,7 +6,7 @@
 
 **Vector collections (HNSW) · similarity search · tables · RBAC · admin dashboard**
 
-A self-hostable alternative to **Snowflake, Databricks and Pinecone** — memory-safe, SQLite-simple, no per-credit billing.
+A self-hostable alternative to **Snowflake, Databricks and Pinecone**, memory-safe, SQLite-simple, and free of per-credit billing.
 
 [![Rust](https://img.shields.io/badge/built%20with-Rust-000000?logo=rust)](https://www.rust-lang.org/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](../LICENSE)
@@ -20,13 +20,13 @@ A self-hostable alternative to **Snowflake, Databricks and Pinecone** — memory
 
 Data warehouses lock you in and bill exponentially for compute; managed vector databases are memory-bound and expensive at scale. Infinity Data gives you **vector similarity search (HNSW)** and simple **tabular analytics** behind one authenticated Rust binary you can run on a laptop or a cloud box.
 
-> Part of the [**Infinity Stack**](../README.md) — open-source, Rust-native replacements for over-monetized SaaS.
+> Part of the [**Infinity Stack**](../README.md): open-source, Rust-native replacements for over-monetized SaaS.
 
 ---
 
 ## 📸 Dashboard
 
-An embedded dark-theme admin console — no separate frontend to deploy.
+An embedded dark-theme admin console with no separate frontend to deploy.
 
 | Sign in | Overview |
 |---|---|
@@ -40,14 +40,14 @@ An embedded dark-theme admin console — no separate frontend to deploy.
 
 ## ✨ Features
 
-- **Vector collections** — create collections with a fixed dimension + distance metric (cosine / L2)
-- **HNSW index** — fast approximate nearest-neighbour search
-- **Similarity search** — top-k search with scores + metadata
-- **Tables** — simple tabular storage + query for analytics
-- **API keys** — scoped keys for programmatic ingest/query (constant-time verified)
-- **RBAC + audit** — role-guarded admin, immutable audit trail
-- **Secure by design** — Argon2id, sessions, rate limiting, hardened headers
-- **One binary** — SQLite-backed; `cargo run` and you're live
+- **Vector collections**: create collections with a fixed dimension + distance metric (cosine / L2)
+- **HNSW index**: fast approximate nearest-neighbour search
+- **Similarity search**: top-k search with scores + metadata
+- **Tables**: simple tabular storage + query for analytics
+- **API keys**: scoped keys for programmatic ingest/query (constant-time verified)
+- **RBAC + audit**: role-guarded admin, immutable audit trail
+- **Secure by design**: Argon2id, sessions, rate limiting, hardened headers
+- **One binary**: SQLite-backed; `cargo run` and you're live
 
 ---
 

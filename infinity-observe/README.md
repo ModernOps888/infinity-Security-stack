@@ -6,7 +6,7 @@
 
 **Logs · Metrics · Traces · Alerts · Ingest API Keys · Embedded Admin Dashboard**
 
-A fast, single-binary, self-hostable alternative to **Datadog, Splunk, New Relic and Sentry** — built for teams that want strong security controls, predictable cost and operational ownership.
+A fast, single-binary, self-hostable alternative to **Datadog, Splunk, New Relic and Sentry**, built for teams that want strong security controls, predictable cost and operational ownership.
 
 [![Rust](https://img.shields.io/badge/built%20with-Rust-000000?logo=rust)](https://www.rust-lang.org/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](../LICENSE)
@@ -25,7 +25,7 @@ Observability vendors make telemetry expensive exactly when you need it most: du
 - **Operator-first economics.** Store telemetry in your infrastructure and scale on hardware, not event-based invoices.
 - **Security controls are included.** Argon2id, server-side sessions, RBAC, rate limits, hardened headers and generic error responses are built in.
 
-> **Positioning:** Infinity Observe is part of the [**Infinity Stack**](../README.md) — Rust-native replacements for over-monetized SaaS infrastructure.
+> **Positioning:** Infinity Observe is part of the [**Infinity Stack**](../README.md), Rust-native replacements for over-monetized SaaS infrastructure.
 
 ---
 
@@ -91,7 +91,7 @@ Infinity Observe is hardened by default:
 | **First run** | If `OBSERVE_ADMIN_PASSWORD` is unset/empty, a strong random admin password is generated and printed once in startup logs. |
 | **Sessions** | Opaque random token, hashed at rest, server-side expiration/revocation (purged at startup and lazily on expiry), session fixation invalidation on re-login, `HttpOnly`, `SameSite=Strict`, `Secure` by default (omitted only for exact loopback `http://localhost`, `127.0.0.0/8`, or `[::1]`), `Cache-Control: no-store`; 2-hour default TTL. |
 | **RBAC** | Admin-only guards for alert mutation and ingest-key management; viewer role is read-only; unknown roles fail closed with zero permissions. |
-| **Ingest auth** | Logs/metrics/traces require `Authorization: Bearer <ingest-key>`; keys are resolved via an **O(1) indexed hash lookup** with constant-time confirmation — auth cost doesn't grow with the number of keys. |
+| **Ingest auth** | Logs/metrics/traces require `Authorization: Bearer <ingest-key>`; keys are resolved via an **O(1) indexed hash lookup** with constant-time confirmation, so auth cost doesn't grow with the number of keys. |
 | **Brute force & XFF** | Per-account and per-IP login lockout plus global per-IP fixed-window rate limiting with memory-bounded maps; `X-Forwarded-For`/`X-Real-IP` ignored unless peer matches `trusted_proxies`. |
 | **User enumeration** | Uniform login errors and dummy Argon2id verification for unknown users; disabled-account status is checked only after password verification. |
 | **SSRF protection** | Alert webhooks require `https://` by default, block loopback/RFC1918/CGNAT/link-local/cloud metadata (`169.254.169.254`)/IPv6 ULA/mapped-IPv6/internal hostnames, disable HTTP redirects, and pin validated DNS IPs on dispatch (opt-in overrides via `allow_insecure_webhooks` / `allow_private_webhooks`). |

@@ -19,7 +19,7 @@ use tower_http::set_header::SetResponseHeaderLayer;
 
 use crate::config::Config;
 use crate::state::SharedState;
-use crate::util::{parse_trusted_proxies, resolve_client_ip};
+use crate::util::resolve_client_ip;
 
 /// Per-IP rate-limiting middleware applied to all routes, respecting the
 /// configured trusted-proxy boundary when resolving `X-Forwarded-For`.
@@ -33,8 +33,7 @@ async fn rate_limit(
         .get::<axum::extract::ConnectInfo<std::net::SocketAddr>>()
         .map(|c| c.0.ip())
     {
-        let trusted = parse_trusted_proxies(&st.config.trusted_proxies);
-        let client_ip = resolve_client_ip(peer, req.headers(), &trusted);
+        let client_ip = resolve_client_ip(peer, req.headers(), &st.trusted_proxies);
         if !st.ip_limiter.allow(&client_ip.to_string()) {
             return crate::error::ApiError::TooManyRequests("global rate limit exceeded".into())
                 .into_response();

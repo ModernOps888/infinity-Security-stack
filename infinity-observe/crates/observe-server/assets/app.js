@@ -58,7 +58,26 @@ async function viewLogs(root) {
   </div></div><div class="panel"><div class="panel-head"><h2>Results</h2><span id="log-count" class="muted"></span></div><div id="log-results"></div></div>`;
   const run = async () => { const p = qs({ q: $("#log-q").value, service: $("#log-service").value, level: $("#log-level").value, since: $("#log-since").value, limit: 100 }); const {logs} = await api.get(`/v1/logs?${p}`); $("#log-count").textContent = `${logs.length} rows`; $("#log-results").innerHTML = logsTable(logs); };
   $("#log-search").addEventListener("click", () => run().catch(e => toast(e.message, "err")));
-  $("#log-tail").addEventListener("click", () => { if (tailTimer) { clearInterval(tailTimer); tailTimer = null; toast("Tail stopped"); } else { run(); tailTimer = setInterval(run, 3000); toast("Tail started"); } });
+  $("#log-tail").addEventListener("click", () => {
+    const btn = $("#log-tail");
+    if (tailTimer) {
+      clearInterval(tailTimer);
+      tailTimer = null;
+      btn.classList.remove("primary", "active");
+      btn.classList.add("ghost");
+      btn.setAttribute("aria-pressed", "false");
+      btn.textContent = "Tail";
+      toast("Tail stopped");
+    } else {
+      btn.classList.remove("ghost");
+      btn.classList.add("primary", "active");
+      btn.setAttribute("aria-pressed", "true");
+      btn.textContent = "Tail: ON";
+      run().catch(e => toast(e.message, "err"));
+      tailTimer = setInterval(() => { run().catch(e => toast(e.message, "err")); }, 3000);
+      toast("Tail started");
+    }
+  });
   await run();
 }
 function logsTable(logs) { return `<table><thead><tr><th>Time</th><th>Level</th><th>Service</th><th>Message</th></tr></thead><tbody>${logs.map((l) => `<tr><td class="mono muted small">${esc(l.timestamp)}</td><td><span class="tag">${esc(l.level)}</span></td><td>${esc(l.service)}</td><td>${esc(l.message)}<br><span class="muted mono small">${esc(l.attributes)}</span></td></tr>`).join("")}</tbody></table>`; }
@@ -111,10 +130,12 @@ function alertsTable(alerts) { if (!alerts.length) return `<p class="muted">No a
 
 async function viewSettings(root) {
   if (!can("keys:read")) return denied(root);
+  const renderKeyRows = (list) => list.map(k => `<tr><td>${esc(k.name)}</td><td class="mono">${esc(k.prefix)}</td><td class="mono muted small">${esc(k.created_at)}</td><td class="mono muted small">${esc(k.last_used_at || "never")}</td><td>${k.revoked_at ? `<span class="pill-danger">revoked</span>` : `<span class="pill-ok">active</span>`}</td><td>${can("keys:delete") && !k.revoked_at ? `<button class="btn danger sm" data-revoke="${esc(k.id)}">Revoke</button>` : ""}</td></tr>`).join("");
+  const bindRevokes = () => root.querySelectorAll("[data-revoke]").forEach(b => b.addEventListener("click", async () => { if (!confirm("Revoke this key?")) return; try { await api.del(`/v1/keys/${encodeURIComponent(b.dataset.revoke)}`); toast("Key revoked"); viewSettings(root); } catch(e) { toast(e.message, "err"); } }));
   const {keys} = await api.get("/v1/keys");
-  root.innerHTML = `${can("keys:create") ? `<div class="panel"><h2>Create ingest API key</h2><div class="form-row tight"><input id="key-name" placeholder="name" value="agent" /><button id="key-create" class="btn primary">Create key</button></div><div id="key-result"></div></div>` : ""}<div class="panel"><h2>Ingest keys</h2><table><thead><tr><th>Name</th><th>Prefix</th><th>Created</th><th>Last used</th><th>Status</th><th></th></tr></thead><tbody>${keys.map(k => `<tr><td>${esc(k.name)}</td><td class="mono">${esc(k.prefix)}</td><td class="mono muted small">${esc(k.created_at)}</td><td class="mono muted small">${esc(k.last_used_at || "never")}</td><td>${k.revoked_at ? `<span class="pill-danger">revoked</span>` : `<span class="pill-ok">active</span>`}</td><td>${can("keys:delete") && !k.revoked_at ? `<button class="btn danger sm" data-revoke="${esc(k.id)}">Revoke</button>` : ""}</td></tr>`).join("")}</tbody></table></div>`;
-  if (can("keys:create")) $("#key-create").addEventListener("click", async () => { try { const r = await api.post("/v1/keys", { name: $("#key-name").value }); const box = document.createElement("div"); box.className = "codebox"; box.textContent = `${r.token}\n\n${r.note}`; const resEl = $("#key-result"); resEl.innerHTML = ""; resEl.appendChild(box); toast("Key created"); } catch(e) { toast(e.message, "err"); } });
-  root.querySelectorAll("[data-revoke]").forEach(b => b.addEventListener("click", async () => { if (!confirm("Revoke this key?")) return; try { await api.del(`/v1/keys/${encodeURIComponent(b.dataset.revoke)}`); toast("Key revoked"); viewSettings(root); } catch(e) { toast(e.message, "err"); } }));
+  root.innerHTML = `${can("keys:create") ? `<div class="panel"><h2>Create ingest API key</h2><div class="form-row tight"><input id="key-name" placeholder="name" value="agent" /><button id="key-create" class="btn primary">Create key</button></div><div id="key-result"></div></div>` : ""}<div class="panel"><h2>Ingest keys</h2><table><thead><tr><th>Name</th><th>Prefix</th><th>Created</th><th>Last used</th><th>Status</th><th></th></tr></thead><tbody>${renderKeyRows(keys)}</tbody></table></div>`;
+  if (can("keys:create")) $("#key-create").addEventListener("click", async () => { try { const r = await api.post("/v1/keys", { name: $("#key-name").value }); const box = document.createElement("div"); box.className = "codebox"; box.textContent = `${r.token}\n\n${r.note}`; const resEl = $("#key-result"); resEl.innerHTML = ""; resEl.appendChild(box); const updated = await api.get("/v1/keys"); root.querySelector("tbody").innerHTML = renderKeyRows(updated.keys); bindRevokes(); toast("Key created"); } catch(e) { toast(e.message, "err"); } });
+  bindRevokes();
 }
 function denied(root) { root.innerHTML = `<div class="panel"><h2>Access denied</h2><p class="muted">Your role does not grant access to this section.</p></div>`; }
 

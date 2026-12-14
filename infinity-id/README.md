@@ -2,11 +2,11 @@
 
 # ∞ Infinity ID
 
-### Secure-by-design identity & access management — in Rust.
+### Secure-by-design identity & access management, in Rust.
 
 **OpenID Connect · OAuth 2.0 · TOTP MFA · RBAC · Edge Gateway · Admin Dashboard**
 
-A fast, single-binary, self-hostable alternative to **Auth0, Okta, OneLogin and Clerk** — without the "SSO tax," per-MAU billing, or feature gates on essential security.
+A fast, single-binary, self-hostable alternative to **Auth0, Okta, OneLogin and Clerk**, without the "SSO tax," per-MAU billing, or feature gates on essential security.
 
 [![Rust](https://img.shields.io/badge/built%20with-Rust-000000?logo=rust)](https://www.rust-lang.org/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](./LICENSE)
@@ -18,14 +18,14 @@ A fast, single-binary, self-hostable alternative to **Auth0, Okta, OneLogin and 
 
 ## Why Infinity ID
 
-Identity providers gate the security features you actually need — SAML, RBAC, impersonation, audit — behind expensive enterprise contracts, then bill you per monthly active user. Infinity ID takes the opposite stance:
+Identity providers gate the security features you actually need (SAML, RBAC, impersonation, audit) behind expensive enterprise contracts, then bill you per monthly active user. Infinity ID takes the opposite stance:
 
-- **Every security feature is in the box.** MFA, RBAC, refresh-token rotation, audit logging, rate limiting — no paywall.
+- **Every security feature is in the box.** MFA, RBAC, refresh-token rotation, audit logging, and rate limiting with no paywall.
 - **One fast binary.** Written in Rust: no GC pauses, predictable tail latency, a tiny memory footprint, and memory safety by construction.
-- **Runs anywhere.** SQLite by default — `cargo run` and you have a working IdP. Ships with Docker + Compose for cloud.
+- **Runs anywhere.** SQLite by default (`cargo run` and you have a working IdP). Ships with Docker + Compose for cloud.
 - **Secure by design.** Argon2id, RS256/JWKS, PKCE-enforced flows, and a hardened threat model (see [Security](#-security)).
 
-> **Positioning:** Infinity ID is the flagship of the [**Infinity Stack**](../README.md) — a family of Rust-native replacements for over-monetized SaaS infrastructure.
+> **Positioning:** Infinity ID is the flagship of the [**Infinity Stack**](../README.md), a family of Rust-native replacements for over-monetized SaaS infrastructure.
 
 ---
 
@@ -73,7 +73,7 @@ A modern, dark-theme admin console is **embedded in the binary** (no Node build,
 - **Immutable audit log** of security events (logins, token issuance, admin changes)
 - **Brute-force protection** (per-account lockout) + **global per-IP rate limiting**
 - Structured tracing, CORS, and hardened HTTP security headers
-- **Infinity Edge** — an auth-aware reverse proxy that validates tokens at the edge
+- **Infinity Edge**: an auth-aware reverse proxy that validates tokens at the edge
 
 ---
 
@@ -90,8 +90,8 @@ Infinity ID is built to withstand scrutiny from a security professional. Highlig
 | **Auth codes** | Single-use (atomic `DELETE … RETURNING`), short-TTL, strict `redirect_uri` validation (no fragments, wildcards, CRLF, or unsafe schemes) + exact-match required on `/oauth/token`, bound to `client_id` |
 | **Refresh tokens** | Atomic single-use rotation (`UPDATE … WHERE revoked = 0 RETURNING`); **reuse detection revokes the token family (`family_id`)**; confidential-client secret required |
 | **MFA (TOTP)** | RFC 6238; codes are **one-time-use** via atomic `mfa_last_step` guard, constant-time code comparison, per-account MFA brute-force lockout, step-up auth required to disable MFA, recovery codes single-use |
-| **Scopes** | Requested scopes are **narrowed to the client's registration** — no self-asserted privileged scopes |
-| **Token audience** | Management API requires a **first-party** token (audience = issuer) — third-party RP tokens can't be replayed against `/admin/*`. The edge can pin a per-route `audience` so a token minted for another client is rejected |
+| **Scopes** | Requested scopes are **narrowed to the client's registration** (no self-asserted privileged scopes) |
+| **Token audience** | Management API requires a **first-party** token (audience = issuer); third-party RP tokens can't be replayed against `/admin/*`. The edge can pin a per-route `audience` so a token minted for another client is rejected |
 | **Token type** | `id_token`s are rejected wherever an access token is expected (server **and** edge) |
 | **Sessions & CSRF** | Opaque, hashed at rest, `HttpOnly` + `SameSite=Strict` (+ `Secure` on HTTPS / off loopback), session rotation on login & MFA elevation, `Origin`/`Sec-Fetch-Site` + double-submit CSRF token (`infinity_csrf` / `X-CSRF-Token`), 2-hour (`7200s`) default TTL |
 | **Brute force** | Per-account login & MFA lockouts + global per-IP rate limit honoring `trusted_proxies`; throttle/limiter state is memory-bounded |
@@ -100,11 +100,11 @@ Infinity ID is built to withstand scrutiny from a security professional. Highlig
 | **Error handling** | Internal/DB errors are logged server-side and returned to clients as generic messages |
 | **Built-in roles** | `superadmin` / `admin` / `user` are **immutable via the API**; admins cannot modify/delete superadmins, and non-superadmins cannot mint roles with unheld permissions |
 | **Request safety** | 1 MiB request-body cap on all server endpoints; configurable request/response body cap (`413` on overflow) on Edge |
-| **Profile scope** | `GET /auth/me` requires a **first-party** context — third-party access tokens can't read full roles/permissions |
+| **Profile scope** | `GET /auth/me` requires a **first-party** context; third-party access tokens can't read full roles/permissions |
 | **Edge** | Validates RS256/`kid`/`nbf`/`exp`/`iss`/`aud` with live JWKS rotation refresh; enforces `typ=access` + separate scope/role checks; strips hop-by-hop (`Connection`, etc.) and forged identity headers; enforces `trusted_proxies` XFF boundary; blocks SSRF redirects, metadata IPs, and path traversal |
 | **First run** | If `admin_password` is unset/empty, a strong random one is generated and logged once; default/placeholder passwords are rejected |
 
-> Dependency CVEs surfaced by `cargo audit` were remediated across the workspace: `sqlx` was upgraded `0.8` → `0.9` (`libsqlite3-sys >= 0.39.0`, fixing `RUSTSEC-2026-0459`), `rsa` was upgraded `0.9` → `0.10` (fixing `RUSTSEC-2023-0071`), and SemVer updates cleared `h2`, `quinn-proto`, `quinn-udp`, `rustls`, `rustls-webpki`, `webpki-roots`, `tokio`, and `event-listener` — yielding **0 active vulnerabilities and 0 ignored CVEs** in `cargo audit` (with `RUSTSEC-2026-0543` informational unmaintained warning on `chrono` 0.4).
+> Dependency CVEs surfaced by `cargo audit` were remediated across the workspace: `sqlx` was upgraded `0.8` → `0.9` (`libsqlite3-sys >= 0.39.0`, fixing `RUSTSEC-2026-0459`), `rsa` was upgraded `0.9` → `0.10` (fixing `RUSTSEC-2023-0071`), and SemVer updates cleared `h2`, `quinn-proto`, `quinn-udp`, `rustls`, `rustls-webpki`, `webpki-roots`, `tokio`, and `event-listener`, yielding **0 active vulnerabilities and 0 ignored CVEs** in `cargo audit` (with `RUSTSEC-2026-0543` informational unmaintained warning on `chrono` 0.4).
 
 **TLS:** terminate HTTPS at Infinity Edge or a load balancer; set `issuer = https://…` so cookies become `Secure`.
 
@@ -126,7 +126,7 @@ infinity-id/
 
 - **Storage:** SQLite via `sqlx` by default (zero-dependency, local). Postgres-friendly schema.
 - **HTTP:** `axum` / `tower` / `hyper`.
-- **Dashboard:** static SPA embedded with `rust-embed` — served by the same binary.
+- **Dashboard:** static SPA embedded with `rust-embed`, served by the same binary.
 
 ---
 
@@ -218,11 +218,13 @@ See [`Config.toml.example`](./Config.toml.example) and [`.env.example`](./.env.e
 | `POST` | `/admin/keys/rotate` | `keys:rotate` |
 | `GET` | `/admin/audit` | `audit:read` |
 
-### Example: get a token (password grant, first-party CLI)
+### Example: get a token (password grant, registered client)
 
 ```bash
 curl -s -X POST http://localhost:8080/oauth/token \
   -d grant_type=password \
+  -d "client_id=$CLIENT_ID" \
+  -d "client_secret=$CLIENT_SECRET" \
   -d username=admin@infinity.local \
   -d "password=$ADMIN_PASSWORD" \
   -d scope='openid profile email'

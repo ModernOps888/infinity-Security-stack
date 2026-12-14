@@ -172,7 +172,7 @@ async function viewUsers(root) {
         <input id="nu-email" placeholder="email" />
         <input id="nu-username" placeholder="username" />
         <input id="nu-name" placeholder="display name" />
-        <input id="nu-pass" type="password" placeholder="password (min 8)" />
+        <input id="nu-pass" type="password" placeholder="password (min 8 chars, max 4096 bytes)" minlength="8" maxlength="4096" />
         <select id="nu-role">${allRoles.map((r) => `<option value="${esc(r)}">${esc(r)}</option>`).join("")}</select>
         <button id="nu-create" class="btn primary">Add user</button>
       </div>

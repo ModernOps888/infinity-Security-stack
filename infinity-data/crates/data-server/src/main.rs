@@ -70,9 +70,11 @@ async fn main() -> anyhow::Result<()> {
         trusted_proxies = config.trusted_proxies.len(),
         "resource and proxy limits configured"
     );
+    let trusted_proxies = data_server::util::parse_trusted_proxies(&config.trusted_proxies);
     let state = Arc::new(AppState {
         db,
         config,
+        trusted_proxies,
         indexes: tokio::sync::RwLock::new(indexes),
         login_throttle: LoginThrottle::default(),
         ip_limiter: IpRateLimiter::new(global_limit),

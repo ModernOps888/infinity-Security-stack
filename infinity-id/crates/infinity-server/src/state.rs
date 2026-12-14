@@ -1,6 +1,7 @@
 use std::sync::{Arc, RwLock};
 
 use infinity_core::keys::KeyRing;
+use ipnet::IpNet;
 use sqlx::SqlitePool;
 
 use crate::config::Config;
@@ -15,6 +16,7 @@ pub struct AppState {
     pub key: RwLock<KeyRing>,
     pub key_path: std::path::PathBuf,
     pub config: Config,
+    pub trusted_proxies: Vec<IpNet>,
     pub login_throttle: LoginThrottle,
     pub ip_limiter: IpRateLimiter,
 }

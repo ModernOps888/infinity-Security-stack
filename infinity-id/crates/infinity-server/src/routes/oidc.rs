@@ -558,14 +558,29 @@ async fn grant_password(st: &SharedState, p: TokenParams) -> ApiResult<Json<serd
     let password = p
         .password
         .ok_or_else(|| ApiError::BadRequest("password required".into()))?;
-    let client_id = p.client_id.unwrap_or_else(|| "infinity-cli".into());
+    let client_id = p
+        .client_id
+        .ok_or_else(|| ApiError::BadRequest("client_id required".into()))?;
 
-    let registered_client = store::get_client_raw(&st.db, &client_id).await?;
-    if let Some((ref c, _)) = registered_client {
-        if !c.grant_types.iter().any(|g| g == "password") {
-            return Err(ApiError::Unauthorized(
-                "client not permitted for password grant".into(),
-            ));
+    let (client, secret_hash) = store::get_client_raw(&st.db, &client_id)
+        .await?
+        .ok_or_else(|| ApiError::Unauthorized("invalid client".into()))?;
+    if !client.grant_types.iter().any(|g| g == "password") {
+        return Err(ApiError::Unauthorized(
+            "client not permitted for password grant".into(),
+        ));
+    }
+    if !client.public {
+        let secret = p
+            .client_secret
+            .ok_or_else(|| ApiError::Unauthorized("client_secret required".into()))?;
+        let stored = secret_hash
+            .ok_or_else(|| ApiError::Internal("confidential client missing secret".into()))?;
+        if !infinity_core::password::constant_time_eq(
+            sha256_hex(&secret).as_bytes(),
+            stored.as_bytes(),
+        ) {
+            return Err(ApiError::Unauthorized("invalid client credentials".into()));
         }
     }
 
@@ -609,13 +624,9 @@ async fn grant_password(st: &SharedState, p: TokenParams) -> ApiResult<Json<serd
         }
     }
     st.login_throttle.record_success(&throttle_key);
-    // Password grant is a trusted first-party flow: audience is the issuer, and
-    // only standard OIDC scopes (or the named client's registered scopes) are
-    // granted — callers cannot self-assert arbitrary resource scopes.
-    let allowed = match registered_client {
-        Some((c, _)) => c.scopes,
-        None => Vec::new(),
-    };
+    // Password grant requires a registered, authorized client; audience is the
+    // issuer, and scopes are narrowed to the client's registered scopes.
+    let allowed = client.scopes;
     let requested = p
         .scope
         .unwrap_or_else(|| "openid profile email offline_access".into());

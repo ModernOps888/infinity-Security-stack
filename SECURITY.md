@@ -2,14 +2,14 @@
 
 ## Supported Versions
 
-Infinity Stack is currently pre-1.0 (`0.1.0` alpha) across all four workspaces. Security fixes are applied to the `main` branch.
+Infinity Stack is currently pre-1.0 (`0.2.0` alpha) across all four workspaces. Security fixes are applied to the `main` branch.
 
 | Component | Path | Version / Branch | Rust MSRV | Security Support |
 |---|---|---|---|---|
-| Infinity ID & Edge | `infinity-id/` | `0.1.0` (`main`) | `1.94.0` | Active |
-| Infinity Observe & Agent | `infinity-observe/` | `0.1.0` (`main`) | `1.94.0` | Active |
-| Infinity Data & CLI | `infinity-data/` | `0.1.0` (`main`) | `1.94.0` | Active |
-| Infinity Stream & CLI | `infinity-stream/` | `0.1.0` (`main`) | `1.94.0` | Active |
+| Infinity ID & Edge | `infinity-id/` | `0.2.0` (`main`) | `1.94.0` | Active |
+| Infinity Observe & Agent | `infinity-observe/` | `0.2.0` (`main`) | `1.94.0` | Active |
+| Infinity Data & CLI | `infinity-data/` | `0.2.0` (`main`) | `1.94.0` | Active |
+| Infinity Stream & CLI | `infinity-stream/` | `0.2.0` (`main`) | `1.94.0` | Active |
 
 ---
 

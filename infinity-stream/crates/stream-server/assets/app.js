@@ -49,6 +49,15 @@ function toast(msg, kind = "ok") {
 let ME = null;
 let SOCKET = null;
 
+function can(perm) {
+  if (!ME) return false;
+  const [rr, ra] = perm.split(":");
+  return (ME.permissions || []).some((g) => {
+    const [gr, ga] = g.split(":");
+    return (gr === "*" || gr === rr) && (ga === "*" || ga === ra);
+  });
+}
+
 async function boot() {
   try {
     ME = await api.get("/auth/me");
@@ -140,21 +149,26 @@ async function viewOverview(root) {
 
 async function viewTopics(root) {
   const { topics } = await api.get("/v1/topics");
-  root.innerHTML = `<div class="panel"><h2>Create topic</h2><div class="form-row"><input id="topic-name" placeholder="orders"/><input id="topic-parts" type="number" value="3" min="1" max="1024"/><button id="topic-create" class="btn primary">Create</button></div></div><div class="panel"><div class="panel-head"><h2>Topics</h2><span class="muted">${topics.length} total</span></div><table><thead><tr><th>Name</th><th>Partitions</th><th>Created</th><th></th></tr></thead><tbody>${topics
+  const createPanel = can("topics:create")
+    ? `<div class="panel"><h2>Create topic</h2><div class="form-row"><input id="topic-name" placeholder="orders"/><input id="topic-parts" type="number" value="3" min="1" max="1024"/><button id="topic-create" class="btn primary">Create</button></div></div>`
+    : "";
+  root.innerHTML = `${createPanel}<div class="panel"><div class="panel-head"><h2>Topics</h2><span class="muted">${topics.length} total</span></div><table><thead><tr><th>Name</th><th>Partitions</th><th>Created</th><th></th></tr></thead><tbody>${topics
     .map(
       (t) =>
-        `<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.partitions)}</td><td class="muted mono">${esc(t.created_at)}</td><td><button class="btn sm ghost" data-open="${esc(t.name)}">Open</button> <button class="btn sm danger" data-del="${esc(t.name)}">Delete</button></td></tr>`
+        `<tr><td><b>${esc(t.name)}</b></td><td>${esc(t.partitions)}</td><td class="muted mono">${esc(t.created_at)}</td><td><button class="btn sm ghost" data-open="${esc(t.name)}">Open</button>${can("topics:delete") ? ` <button class="btn sm danger" data-del="${esc(t.name)}">Delete</button>` : ""}</td></tr>`
     )
     .join("")}</tbody></table></div><div id="topic-detail"></div>`;
-  $("#topic-create").onclick = async () => {
-    try {
-      await api.post("/v1/topics", { name: $("#topic-name").value.trim(), partitions: Number($("#topic-parts").value) });
-      toast("Topic created");
-      viewTopics(root);
-    } catch (e) {
-      toast(e.message, "err");
-    }
-  };
+  if (can("topics:create")) {
+    $("#topic-create").onclick = async () => {
+      try {
+        await api.post("/v1/topics", { name: $("#topic-name").value.trim(), partitions: Number($("#topic-parts").value) });
+        toast("Topic created");
+        viewTopics(root);
+      } catch (e) {
+        toast(e.message, "err");
+      }
+    };
+  }
   root.querySelectorAll("[data-del]").forEach(
     (b) =>
       (b.onclick = async () => {
@@ -212,21 +226,26 @@ function openTopic(name) {
 
 async function viewSearch(root) {
   const { indexes } = await api.get("/v1/indexes");
-  root.innerHTML = `<div class="panel"><h2>Create index</h2><div class="form-row"><input id="idx-name" placeholder="products"/><button id="idx-create" class="btn primary">Create</button></div></div><div class="panel"><h2>Indexes</h2><table><thead><tr><th>Name</th><th>Created</th><th></th></tr></thead><tbody>${indexes
+  const createPanel = can("search:create")
+    ? `<div class="panel"><h2>Create index</h2><div class="form-row"><input id="idx-name" placeholder="products"/><button id="idx-create" class="btn primary">Create</button></div></div>`
+    : "";
+  root.innerHTML = `${createPanel}<div class="panel"><h2>Indexes</h2><table><thead><tr><th>Name</th><th>Created</th><th></th></tr></thead><tbody>${indexes
     .map(
       (i) =>
-        `<tr><td><b>${esc(i.name)}</b></td><td class="mono muted">${esc(i.created_at)}</td><td><button class="btn sm ghost" data-idx="${esc(i.name)}">Open</button> <button class="btn sm danger" data-delidx="${esc(i.name)}">Delete</button></td></tr>`
+        `<tr><td><b>${esc(i.name)}</b></td><td class="mono muted">${esc(i.created_at)}</td><td><button class="btn sm ghost" data-idx="${esc(i.name)}">Open</button>${can("search:delete") ? ` <button class="btn sm danger" data-delidx="${esc(i.name)}">Delete</button>` : ""}</td></tr>`
     )
     .join("")}</tbody></table></div><div id="idx-detail"></div>`;
-  $("#idx-create").onclick = async () => {
-    try {
-      await api.post("/v1/indexes", { name: $("#idx-name").value.trim() });
-      toast("Index created");
-      viewSearch(root);
-    } catch (e) {
-      toast(e.message, "err");
-    }
-  };
+  if (can("search:create")) {
+    $("#idx-create").onclick = async () => {
+      try {
+        await api.post("/v1/indexes", { name: $("#idx-name").value.trim() });
+        toast("Index created");
+        viewSearch(root);
+      } catch (e) {
+        toast(e.message, "err");
+      }
+    };
+  }
   root.querySelectorAll("[data-delidx]").forEach(
     (b) =>
       (b.onclick = async () => {
@@ -271,34 +290,46 @@ async function viewConsumers(root) {
 }
 
 async function viewKeys(root) {
+  const renderRows = (list) =>
+    list
+      .map(
+        (k) =>
+          `<tr><td>${esc(k.name)}</td><td class="mono">${esc(k.id)}</td><td>${k.revoked_at ? "revoked" : "active"}</td><td>${can("keys:delete") && !k.revoked_at ? `<button class="btn sm danger" data-key="${esc(k.id)}">Revoke</button>` : ""}</td></tr>`
+      )
+      .join("");
+  const bindRevokes = () =>
+    root.querySelectorAll("[data-key]").forEach(
+      (b) =>
+        (b.onclick = async () => {
+          try {
+            await api.del(`/v1/keys/${encodeURIComponent(b.dataset.key)}`);
+            toast("Revoked");
+            viewKeys(root);
+          } catch (e) {
+            toast(e.message, "err");
+          }
+        })
+    );
   const { keys } = await api.get("/v1/keys");
-  root.innerHTML = `<div class="panel"><h2>Create API key</h2><div class="form-row"><input id="key-name" placeholder="ci-producer"/><button id="key-create" class="btn primary">Create</button></div><div id="key-new"></div></div><div class="panel"><h2>API keys</h2><table><thead><tr><th>Name</th><th>ID</th><th>Status</th><th></th></tr></thead><tbody>${keys
-    .map(
-      (k) =>
-        `<tr><td>${esc(k.name)}</td><td class="mono">${esc(k.id)}</td><td>${k.revoked_at ? "revoked" : "active"}</td><td><button class="btn sm danger" data-key="${esc(k.id)}">Revoke</button></td></tr>`
-    )
-    .join("")}</tbody></table></div>`;
-  $("#key-create").onclick = async () => {
-    try {
-      const r = await api.post("/v1/keys", { name: $("#key-name").value.trim() || "dashboard" });
-      $("#key-new").replaceChildren(el("div", "codebox", r.key));
-      toast("Key created");
-    } catch (e) {
-      toast(e.message, "err");
-    }
-  };
-  root.querySelectorAll("[data-key]").forEach(
-    (b) =>
-      (b.onclick = async () => {
-        try {
-          await api.del(`/v1/keys/${encodeURIComponent(b.dataset.key)}`);
-          toast("Revoked");
-          viewKeys(root);
-        } catch (e) {
-          toast(e.message, "err");
-        }
-      })
-  );
+  const createPanel = can("keys:create")
+    ? `<div class="panel"><h2>Create API key</h2><div class="form-row"><input id="key-name" placeholder="ci-producer"/><button id="key-create" class="btn primary">Create</button></div><div id="key-new"></div></div>`
+    : "";
+  root.innerHTML = `${createPanel}<div class="panel"><h2>API keys</h2><table><thead><tr><th>Name</th><th>ID</th><th>Status</th><th></th></tr></thead><tbody>${renderRows(keys)}</tbody></table></div>`;
+  if (can("keys:create")) {
+    $("#key-create").onclick = async () => {
+      try {
+        const r = await api.post("/v1/keys", { name: $("#key-name").value.trim() || "dashboard" });
+        $("#key-new").replaceChildren(el("div", "codebox", r.key));
+        const updated = await api.get("/v1/keys");
+        root.querySelector("tbody").innerHTML = renderRows(updated.keys);
+        bindRevokes();
+        toast("Key created");
+      } catch (e) {
+        toast(e.message, "err");
+      }
+    };
+  }
+  bindRevokes();
 }
 
 async function viewSettings(root) {
