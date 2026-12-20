@@ -1,3 +1,5 @@
+> **Status: Archived.** This repository is kept read-only for reference. It is no longer being updated, and issues and pull requests are not being monitored. No security fixes are planned, so please do not rely on it to protect production systems without your own review. You are welcome to fork it.
+
 <div align="center">
 
 # ∞ Infinity Stack
